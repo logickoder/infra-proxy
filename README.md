@@ -48,12 +48,6 @@ networks:
 Point an `A` record for that hostname at the box IP, `docker compose up -d` the app, and the proxy
 routes it + issues a cert automatically.
 
-## bankstract
-
-bankstract's `infra-prod` stack already carries the label on its internal `caddy` service
-(`PROXY_HOST` in its `.env`). Its inner Caddy keeps doing the path split (`/v1` -> worker, `/docs` ->
-Pages, else -> web); this proxy only forwards the hostname to it. Set `PROXY_NETWORK=proxy` there.
-
 ## Security
 
 The proxy mounts the docker socket read-only to read labels. That is still powerful access - only run
