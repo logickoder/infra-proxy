@@ -1,0 +1,36 @@
+# Shared reverse proxy for the box. Owns ports 80/443 + TLS and routes each app by hostname using
+# docker labels (lucaslorentz/caddy-docker-proxy). Apps declare their own `caddy: <host>` label and
+# join the `proxy` network - you never edit this file when adding a site. Set it up once.
+services:
+  caddy:
+    image: lucaslorentz/caddy-docker-proxy:2.9-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      # Only inspect containers attached to this network (the rest of the box stays invisible).
+      CADDY_INGRESS_NETWORKS: proxy
+    # Optional global TLS email for Let's Encrypt expiry notices. Set ACME_EMAIL in .env to enable;
+    # left empty Caddy still issues certs, just without a contact address.
+    labels:
+      caddy.email: ${ACME_EMAIL:-}
+    volumes:
+      # Read-only docker socket: the proxy reads each container's labels to build its routes.
+      # Note: socket access is powerful - keep the box hardened; only trusted images on this network.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - caddy_data:/data        # persists issued certs across restarts (do not delete)
+      - caddy_config:/config
+    networks:
+      - proxy
+
+# Created once outside this stack: `docker network create proxy`. Every app that wants a route
+# joins it; the proxy only watches this network.
+networks:
+  proxy:
+    external: true
+    name: proxy
+
+volumes:
+  caddy_data:
+  caddy_config:

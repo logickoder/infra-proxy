@@ -1,0 +1,21 @@
+# Template: turn any app into a tenant of the shared proxy. Copy into the app's own repo, change
+# the hostname + upstream port. Point an A record for that hostname at the box IP; TLS is automatic.
+# Adding a site touches only this app - never the proxy repo.
+services:
+  app:
+    image: your/image:latest
+    restart: unless-stopped
+    labels:
+      # The proxy routes this hostname to this container. Multiple hosts: `caddy: a.com b.com`.
+      caddy: example.com
+      # Forward to the port the app listens on inside the container.
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+    networks:
+      - default
+      - proxy
+
+# Join the proxy's network so it can reach + route to this container.
+networks:
+  proxy:
+    external: true
+    name: proxy
